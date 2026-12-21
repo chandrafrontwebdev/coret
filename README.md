@@ -4,7 +4,7 @@ A draw-and-guess party game for friends, with a crayon-on-paper look.
 One player draws a secret Indonesian word, everyone else races to guess it in chat.
 Faster guesses earn more points, and the drawing turn rotates every round.
 
-**Play:** _demo link goes here once deployed_
+**Play:** https://coret-psi.vercel.app
 
 ## How to play
 
