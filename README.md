@@ -1,14 +1,15 @@
-# CORET!
+# GambarYuk
 
-A draw-and-guess party game for friends, with a crayon-on-paper look.
-One player draws a secret Indonesian word, everyone else races to guess it in chat.
-Faster guesses earn more points, and the drawing turn rotates every round.
+A draw-and-guess party game for friends, with a chunky retro toy look.
+One player draws a secret Indonesian word, everyone else races to guess it
+in chat. Faster guesses earn more points, and the drawing turn rotates
+every round.
 
 **Play:** https://coret-psi.vercel.app
 
 ## How to play
 
-1. Enter your name, pick an avatar, and create a room.
+1. Enter your name, dress up your character, and create a room.
 2. Share the room code or invite link with your friends.
 3. The host picks the number of rounds and drawing time, then starts.
 4. The drawer chooses 1 of 3 secret words (Indonesian categories: warteg food,
@@ -38,4 +39,5 @@ For local testing without a real project, run the Firebase emulators
 npm test
 ```
 
-Covers guess matching, scoring, letter hints, turn rotation, and the word bank.
+Covers guess matching, scoring, letter hints, turn rotation, character
+codes (including old saved avatars), and the word bank.
