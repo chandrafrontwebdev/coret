@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "rooms": {
+      "$kode": {
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        },
+        "pemain": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        },
+        "chat": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        },
+        "goresan": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        },
+        "rahasia": {
+          ".read": "auth != null && (auth.uid === root.child('rooms').child($kode).child('meta').child('hostId').val() || auth.uid === root.child('rooms').child($kode).child('meta').child('penggambarId').val())",
+          ".write": "auth != null && (auth.uid === root.child('rooms').child($kode).child('meta').child('hostId').val() || auth.uid === root.child('rooms').child($kode).child('meta').child('penggambarId').val())"
+        },
+        "tebakan": {
+          ".read": "auth != null && auth.uid === root.child('rooms').child($kode).child('meta').child('hostId').val()",
+          ".write": "auth != null"
+        }
+      }
+    }
+  }
+}
