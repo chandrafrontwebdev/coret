@@ -192,9 +192,9 @@ button { font-family: inherit; }
   transition: transform 0.16s cubic-bezier(0.34, 1.8, 0.5, 1);
 }
 .kartu-cara:hover { transform: rotate(0deg) translateY(-7px) scale(1.03); }
-.cara-1 { transform: rotate(-2.4deg); background: #ffe3ec; }
-.cara-2 { transform: rotate(1.4deg) translateY(7px); background: #e3f2ff; }
-.cara-3 { transform: rotate(-1.2deg); background: #e6fcf0; }
+.cara-1 { transform: rotate(-2.4deg); background: #ffe3ec; border-radius: 26px 18px 30px 16px / 18px 28px 16px 26px; box-shadow: 0 6px 0 var(--tinta), 7px 9px 0 rgba(255, 143, 171, 0.45); }
+.cara-2 { transform: rotate(1.4deg) translateY(7px); background: #e3f2ff; border-radius: 17px 28px 16px 30px / 28px 16px 30px 18px; box-shadow: 0 6px 0 var(--tinta), -7px 9px 0 rgba(116, 192, 252, 0.45); }
+.cara-3 { transform: rotate(-1.2deg); background: #e6fcf0; border-radius: 30px 20px 18px 26px / 20px 30px 24px 17px; box-shadow: 0 6px 0 var(--tinta), 6px 10px 0 rgba(99, 230, 190, 0.5); }
 .kartu-cara p { margin: 2px 0 0; font-size: 16.5px; font-weight: 600; line-height: 1.32; }
 .mini-cara { width: 66px; height: 66px; }
 .nomor-cara {
@@ -220,9 +220,12 @@ button { font-family: inherit; }
   transform: rotate(0.7deg) translate(calc(var(--px) * 5px), calc(var(--py) * 4px));
 }
 .selotip {
-  position: absolute; top: -17px; width: 104px; height: 32px;
-  background: rgba(255, 214, 10, 0.72); border-left: 3px dashed rgba(43, 35, 64, 0.25);
-  border-right: 3px dashed rgba(43, 35, 64, 0.25);
+  position: absolute; top: -17px; width: 104px; height: 32px; z-index: 3;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.34) 0 7px, transparent 7px 15px),
+    rgba(255, 214, 10, 0.78);
+  clip-path: polygon(3% 8%, 0 28%, 4% 46%, 1% 68%, 5% 92%, 97% 100%, 100% 76%, 96% 55%, 100% 34%, 95% 12%, 98% 0);
+  filter: drop-shadow(0 3px 0 rgba(43, 35, 64, 0.18));
 }
 .selotip-kiri { left: 34px; transform: rotate(-7deg); }
 .selotip-kanan { right: 34px; transform: rotate(6deg); background: rgba(165, 216, 255, 0.72); }
@@ -260,12 +263,38 @@ button { font-family: inherit; }
 }
 
 .panggung-karakter {
+  position: relative;
   display: flex; gap: 14px; align-items: center;
   background:
-    radial-gradient(circle at 24% 78%, rgba(255, 214, 10, 0.5), transparent 46%),
-    linear-gradient(180deg, #d8f7e8, #fff3d6);
-  border: 3px dashed rgba(43, 35, 64, 0.45);
-  border-radius: 24px; padding: 12px 14px;
+    radial-gradient(circle at 18% 88%, rgba(255, 143, 171, 0.55), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(116, 192, 252, 0.5), transparent 40%),
+    linear-gradient(160deg, #d3f9d8 0%, #fff3bf 58%, #ffe3ec 100%);
+  border: 3.5px solid var(--tinta);
+  border-radius: 52px 38px 58px 34px / 38px 56px 36px 60px;
+  box-shadow:
+    0 7px 0 var(--pink),
+    0 7px 0 3.5px var(--tinta),
+    inset 0 4px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -10px 0 rgba(255, 143, 171, 0.28);
+  padding: 18px 18px 16px;
+  transform: rotate(-0.5deg);
+}
+.panggung-karakter::before {
+  content: ''; position: absolute; top: -13px; left: 38px; width: 86px; height: 26px; z-index: 2;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.4) 0 6px, transparent 6px 13px),
+    rgba(255, 143, 171, 0.82);
+  clip-path: polygon(4% 10%, 0 34%, 5% 58%, 1% 86%, 96% 100%, 100% 70%, 95% 44%, 100% 18%, 94% 0);
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 3px 0 rgba(43, 35, 64, 0.18));
+}
+.panggung-karakter::after {
+  content: '★'; position: absolute; right: 14px; bottom: -15px; z-index: 2;
+  width: 34px; height: 34px; display: grid; place-items: center;
+  background: var(--kuning); color: #c2255c; font-size: 20px; line-height: 1;
+  border: 3px solid var(--tinta); border-radius: 58% 42% 55% 45% / 48% 58% 42% 52%;
+  box-shadow: 0 4px 0 var(--tinta);
+  transform: rotate(11deg);
 }
 .karakter-besar {
   width: 118px; height: 118px; flex: none;
@@ -274,17 +303,27 @@ button { font-family: inherit; }
 }
 .pilihan-bentuk { display: flex; flex-wrap: wrap; gap: 8px; }
 .kotak-bentuk {
+  position: relative;
   width: 56px; height: 56px; padding: 3px; cursor: pointer;
-  background: #fff; border: 3px solid var(--tinta); border-radius: 17px;
+  background: #fff; border: 3px solid var(--tinta); border-radius: 19px 14px 20px 13px / 14px 20px 13px 19px;
   box-shadow: 0 4px 0 var(--tinta);
   transition: transform 0.13s cubic-bezier(0.34, 2, 0.5, 1), box-shadow 0.13s, background 0.13s;
 }
 .kotak-bentuk svg { width: 100%; height: 100%; }
 .kotak-bentuk:hover { transform: translateY(-4px) rotate(-4deg) scale(1.07); box-shadow: 0 8px 0 var(--tinta); }
 .kotak-bentuk:active { transform: translateY(3px) scale(0.94, 1.04); box-shadow: 0 1px 0 var(--tinta); }
+.kotak-bentuk:nth-child(2n) { border-radius: 13px 20px 14px 19px / 20px 13px 19px 14px; }
+.kotak-bentuk:nth-child(3n) { border-radius: 22px 16px 12px 18px / 15px 12px 20px 16px; }
 .kotak-bentuk.terpilih {
-  background: var(--kuning); transform: rotate(-4deg) scale(1.1);
-  box-shadow: 0 6px 0 var(--tinta), 0 0 0 3px #fff inset;
+  background: linear-gradient(180deg, #ffe873, var(--kuning)); transform: rotate(-4deg) scale(1.12);
+  box-shadow: 0 7px 0 var(--tinta), 0 0 0 3px #fff inset, 0 0 0 5px #ff8fab;
+}
+.kotak-bentuk.terpilih::after {
+  content: '★'; position: absolute; top: -13px; right: -11px; z-index: 2;
+  width: 25px; height: 25px; display: grid; place-items: center;
+  background: #ff8fab; color: #fff; font-size: 14px; line-height: 1;
+  border: 2.5px solid var(--tinta); border-radius: 55% 45% 58% 42% / 45% 55% 42% 58%;
+  box-shadow: 0 3px 0 var(--tinta); transform: rotate(12deg);
 }
 
 .baris-atur { display: flex; flex-direction: column; gap: 11px; margin-top: 14px; }
@@ -345,7 +384,16 @@ button { font-family: inherit; }
   color: #6d6390; font-weight: 700; font-size: 16.5px;
 }
 .pemisah::before, .pemisah::after {
-  content: ''; flex: 1; border-top: 3px dashed rgba(43, 35, 64, 0.35);
+  content: ''; flex: 1; height: 14px;
+  background-image:
+    radial-gradient(circle, #ff8fab 4px, transparent 4.6px),
+    radial-gradient(circle, #ffd60a 4px, transparent 4.6px),
+    radial-gradient(circle, #63e6be 4px, transparent 4.6px),
+    radial-gradient(circle, #74c0fc 4px, transparent 4.6px);
+  background-size: 56px 14px;
+  background-position: 0 50%, 14px 50%, 28px 50%, 42px 50%;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 2px 0 rgba(43, 35, 64, 0.28));
 }
 .baris-gabung { display: flex; gap: 11px; }
 .galat {
@@ -526,8 +574,13 @@ button { font-family: inherit; }
 .pemain-nongkrong.kosong { opacity: 0.55; animation: none; }
 .siluet-tanya {
   width: 84px; height: 84px; margin: 6px auto; display: grid; place-items: center;
-  border: 3.5px dashed var(--tinta); border-radius: 50%;
-  font-family: 'Fredoka', sans-serif; font-size: 44px; font-weight: 700; background: rgba(255, 255, 255, 0.6);
+  border: 3.5px solid var(--tinta); border-radius: 58% 42% 55% 45% / 46% 57% 43% 54%;
+  font-family: 'Fredoka', sans-serif; font-size: 44px; font-weight: 700; color: #9775fa;
+  background:
+    repeating-linear-gradient(-38deg, rgba(255, 255, 255, 0.75) 0 10px, transparent 10px 20px),
+    linear-gradient(160deg, #e5dbff, #ffe3ec);
+  box-shadow: 0 6px 0 var(--tinta), inset 0 4px 0 rgba(255, 255, 255, 0.9);
+  transform: rotate(-4deg);
 }
 .pengaturan { display: flex; gap: 26px; justify-content: center; flex-wrap: wrap; margin: 16px 0 4px; }
 .grup-atur { display: flex; flex-direction: column; gap: 8px; font-weight: 800; font-size: 17px; }
@@ -608,8 +661,8 @@ button { font-family: inherit; }
   box-shadow: 0 8px 0 var(--tinta), inset 0 3px 0 #fff;
   padding: 16px 16px 14px;
 }
-.daftar-pemain { transform: rotate(0.8deg); }
-.kotak-chat { transform: rotate(-0.6deg); }
+.daftar-pemain { transform: rotate(0.8deg); border-radius: 30px 22px 34px 20px / 22px 32px 20px 30px; box-shadow: 0 8px 0 var(--tinta), 8px 12px 0 rgba(255, 143, 171, 0.4), inset 0 3px 0 #fff; }
+.kotak-chat { transform: rotate(-0.6deg); border-radius: 21px 32px 20px 30px / 30px 20px 32px 22px; box-shadow: 0 8px 0 var(--tinta), -8px 12px 0 rgba(116, 192, 252, 0.4), inset 0 3px 0 #fff; }
 .daftar-pemain h3, .kotak-chat h3 {
   margin: 0 0 12px; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 24px;
 }
@@ -622,7 +675,9 @@ button { font-family: inherit; }
   transition: background 0.2s, transform 0.2s;
 }
 .baris-pemain.menggambar {
-  background: #fff3bf; border-color: var(--tinta); border-style: dashed;
+  background: linear-gradient(90deg, #ffe873, #fff3bf 68%);
+  border-color: var(--tinta); border-radius: 21px 14px 23px 12px / 14px 22px 12px 20px;
+  box-shadow: 0 5px 0 var(--tinta), inset 9px 0 0 #ff8fab, inset 0 3px 0 rgba(255, 255, 255, 0.85);
   transform: rotate(-0.7deg) scale(1.02);
 }
 .baris-pemain.putus { opacity: 0.42; filter: grayscale(0.6); }
@@ -646,11 +701,24 @@ button { font-family: inherit; }
   animation: chat-pop 0.32s cubic-bezier(0.34, 1.9, 0.5, 1);
   transform-origin: left bottom;
 }
-.chat:nth-child(even) { border-radius: 16px 16px 5px 16px; margin-left: auto; transform-origin: right bottom; }
+.chat:nth-child(even) { border-radius: 18px 15px 5px 19px / 15px 19px 6px 17px; margin-left: auto; transform-origin: right bottom; }
+.chat:nth-child(3n) { border-radius: 14px 20px 17px 6px / 19px 14px 18px 7px; transform: rotate(-0.5deg); }
+.chat:nth-child(4n) { box-shadow: 4px 4px 0 rgba(255, 143, 171, 0.65); }
 .chat.sistem {
-  margin-left: auto; margin-right: auto; text-align: center;
-  background: #e5dbff; border-style: dashed; border-radius: 999px;
-  font-size: 16px; color: #4a3a8a;
+  position: relative;
+  margin: 4px auto 16px; text-align: center;
+  background: linear-gradient(180deg, #efe9ff, #dccfff);
+  border: 3px solid var(--tinta);
+  border-radius: 26px 34px 24px 38px / 32px 24px 36px 26px;
+  box-shadow: 0 5px 0 #9775fa, 0 5px 0 3px var(--tinta), inset 0 3px 0 rgba(255, 255, 255, 0.9);
+  font-size: 16px; color: #4a3a8a; transform: rotate(-0.6deg);
+}
+.chat.sistem::after {
+  content: ''; position: absolute; left: 50%; bottom: -11px; width: 18px; height: 18px;
+  background: #dccfff;
+  border-right: 3px solid var(--tinta); border-bottom: 3px solid var(--tinta);
+  border-bottom-right-radius: 5px;
+  transform: translateX(-50%) rotate(45deg);
 }
 @keyframes chat-pop {
   from { opacity: 0; transform: scale(0.6) translateY(12px) rotate(-3deg); }
@@ -716,7 +784,10 @@ button { font-family: inherit; }
 }
 
 .petunjuk-stiker {
-  margin: 16px auto 0; width: fit-content; font-weight: 700; font-size: 15.5px;
-  color: #574e7d; background: rgba(255,255,255,0.65); border: 2.5px dashed rgba(43,35,64,0.4);
-  border-radius: 999px; padding: 4px 16px; transform: rotate(-1deg);
+  margin: 18px auto 0; width: fit-content; font-weight: 700; font-size: 15.5px;
+  color: #574e7d; background: rgba(255, 255, 255, 0.88); border: 3px solid var(--tinta);
+  border-radius: 24px 18px 26px 16px / 17px 25px 15px 23px;
+  box-shadow: 0 4px 0 rgba(43, 35, 64, 0.8), inset 0 3px 0 #fff;
+  padding: 5px 18px; transform: rotate(-1deg);
 }
+.petunjuk-stiker::before { content: '★ '; color: #e56b8c; }
