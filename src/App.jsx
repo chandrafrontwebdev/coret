@@ -970,7 +970,6 @@ export default function App() {
             {galat && <p className="galat">{galat}</p>}
           </section>
         </main>
-        <p className="kaki">dibikin buat main bareng temen kos lu, temen kelas lu, atau grup yang isinya itu-itu aja</p>
       </div>
     )
   }

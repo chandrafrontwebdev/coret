@@ -355,11 +355,6 @@ button { font-family: inherit; }
   animation: galat-goyang 0.4s ease-in-out;
 }
 @keyframes galat-goyang { 25% { transform: rotate(1deg) translateX(-4px); } 75% { transform: rotate(-1.4deg) translateX(4px); } }
-.kaki {
-  text-align: center; margin: 34px auto 0; font-weight: 700; color: #574e7d;
-  transform: rotate(-0.8deg); font-size: 16.5px;
-}
-
 .stiker-geser {
   position: absolute; z-index: 20; cursor: grab; touch-action: none; user-select: none;
   filter: drop-shadow(0 6px 0 rgba(43, 35, 64, 0.18));
