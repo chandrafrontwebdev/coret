@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth'
 import {
   get,
@@ -23,36 +23,115 @@ import {
   urutkanSkor,
   POIN_PENGGAMBAR,
 } from './game.js'
+import { AKSESORI, BENTUK, WARNA_KARAKTER, bacaAvatar, kodeAvatar, namaBentuk } from './avatar.js'
+import { IkonBintang, IkonMahkota, IkonPensil, Karakter, Maskot } from './karakter.jsx'
+import { aturBisu, bunyiBenar, bunyiFanfare, bunyiKlik, bunyiPop, lagiBisu } from './suara.js'
 
-const AVATAR = ['🦊', '🐸', '🐼', '🦁', '🐙', '🦄', '🐯', '🐨', '🦉', '🐷', '🤖', '👽']
 const WARNA = [
-  '#22223b', '#e63946', '#f4845f', '#f2cc8f', '#e9c46a', '#7fb069',
-  '#2a9d8f', '#4361ee', '#7209b7', '#ef476f', '#8d6e63', '#ffffff',
+  '#2b2340', '#e63946', '#ff8fab', '#f4845f', '#ffd60a', '#69db7c',
+  '#2a9d8f', '#4dabf7', '#4361ee', '#9775fa', '#8d6e63', '#ffffff',
 ]
 const UKURAN_KANVAS = { lebar: 1000, tinggi: 750 }
+const HURUF_LOGO = [...'gambarYUK!']
+const WARNA_LOGO = ['#ff5964', '#ff9f1c', '#ffd60a', '#69db7c', '#4dabf7', '#9775fa', '#ff8fab', '#2a9d8f', '#e63946', '#4361ee']
 
-function bunyiBenar() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)()
-    ;[660, 880].forEach((nada, i) => {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.frequency.value = nada
-      gain.gain.setValueAtTime(0.12, ctx.currentTime + i * 0.12)
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.25)
-      osc.connect(gain).connect(ctx.destination)
-      osc.start(ctx.currentTime + i * 0.12)
-      osc.stop(ctx.currentTime + i * 0.12 + 0.3)
-    })
-  } catch {
-    return
+function Logo({ kecil = false }) {
+  return (
+    <div className={kecil ? 'logo kecil' : 'logo'} aria-label="GambarYuk">
+      {HURUF_LOGO.map((huruf, i) => (
+        <span
+          key={i}
+          style={{ color: WARNA_LOGO[i], '--miring': `${[-5, 3, -3, 4, -2, 3, -4, 2, -3, 6][i]}deg`, '--jeda': `${i * 0.07}s` }}
+          onMouseEnter={() => bunyiPop(420 + i * 55)}
+        >
+          {huruf}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function StikerGeser({ className, anak, nada }) {
+  const refStiker = useRef(null)
+  const [geser, setGeser] = useState({ x: 0, y: 0 })
+  const awalRef = useRef(null)
+
+  function mulai(e) {
+    awalRef.current = { x: e.clientX - geser.x, y: e.clientY - geser.y, pindah: false }
+    refStiker.current.setPointerCapture(e.pointerId)
   }
+  function jalan(e) {
+    if (!awalRef.current) return
+    const x = e.clientX - awalRef.current.x
+    const y = e.clientY - awalRef.current.y
+    if (Math.abs(x - geser.x) + Math.abs(y - geser.y) > 4) awalRef.current.pindah = true
+    setGeser({ x, y })
+  }
+  function selesai() {
+    if (awalRef.current && !awalRef.current.pindah) bunyiPop(nada)
+    awalRef.current = null
+  }
+
+  return (
+    <div
+      ref={refStiker}
+      className={`stiker-geser ${className}`}
+      style={{ transform: `translate(${geser.x}px, ${geser.y}px)` }}
+      onPointerDown={mulai}
+      onPointerMove={jalan}
+      onPointerUp={selesai}
+      onPointerCancel={selesai}
+      title="geser gw dong"
+    >
+      {anak}
+    </div>
+  )
+}
+
+function Ledakan({ pemicu }) {
+  const keping = useMemo(() => {
+    if (!pemicu) return []
+    return Array.from({ length: 34 }, (_, i) => ({
+      id: i,
+      x: (Math.random() - 0.5) * 560,
+      y: -(80 + Math.random() * 300),
+      putar: Math.random() * 540 - 270,
+      jeda: Math.random() * 0.15,
+      warna: WARNA_LOGO[i % WARNA_LOGO.length],
+      bintang: i % 3 === 0,
+    }))
+  }, [pemicu])
+  if (!pemicu) return null
+  return (
+    <div className="ledakan" key={pemicu} aria-hidden="true">
+      {keping.map((k) => (
+        <span
+          key={k.id}
+          className={k.bintang ? 'keping bintang-kecil' : 'keping'}
+          style={{
+            background: k.bintang ? 'transparent' : k.warna,
+            color: k.warna,
+            '--x': `${k.x}px`,
+            '--y': `${k.y}px`,
+            '--putar': `${k.putar}deg`,
+            animationDelay: `${k.jeda}s`,
+          }}
+        >
+          {k.bintang ? '★' : ''}
+        </span>
+      ))}
+    </div>
+  )
 }
 
 export default function App() {
   const [uid, setUid] = useState(null)
-  const [nama, setNama] = useState(localStorage.getItem('coret-nama') || '')
-  const [avatar, setAvatar] = useState(localStorage.getItem('coret-avatar') || AVATAR[0])
+  const [nama, setNama] = useState(
+    localStorage.getItem('gambaryuk-nama') || localStorage.getItem('coret-nama') || '',
+  )
+  const [pilihan, setPilihan] = useState(() =>
+    bacaAvatar(localStorage.getItem('gambaryuk-avatar') || localStorage.getItem('coret-avatar')),
+  )
   const [kodeInput, setKodeInput] = useState(
     (new URLSearchParams(location.search).get('room') || '').toUpperCase(),
   )
@@ -64,9 +143,15 @@ export default function App() {
   const [tebakan, setTebakan] = useState('')
   const [warna, setWarna] = useState(WARNA[0])
   const [tebal, setTebal] = useState(7)
-  const [penghapus, setPenghapus] = useState(false)
+  const [penghapus, setpenghapus] = useState(false)
   const [sekarang, setSekarang] = useState(Date.now())
   const [versiGoresan, setVersiGoresan] = useState(0)
+  const [bisu, setBisu] = useState(lagiBisu())
+  const [semangat, setSemangat] = useState(false)
+  const [malu, setMalu] = useState(false)
+  const [ledakan, setLedakan] = useState(0)
+  const [tersalin, setTersalin] = useState(false)
+  const [acakPutar, setAcakPutar] = useState(0)
 
   const kodeRef = useRef(null)
   const roomRef = useRef(null)
@@ -78,20 +163,39 @@ export default function App() {
   const lepasRef = useRef([])
   const tebakanDiprosesRef = useRef(new Set())
   const migrasiRef = useRef(false)
+  const transisiRef = useRef('')
+  const giliranJalanRef = useRef(false)
+  const maluTimerRef = useRef(null)
+  const chatTerakhirRef = useRef(0)
 
   const pid = uid
   const saya = room?.pemain.find((p) => p.id === pid)
   const sayaHost = room?.hostId === pid
   const sayaPenggambar = room?.penggambarId === pid
   const penggambar = room?.pemain.find((p) => p.id === room.penggambarId)
+  const avatarSaya = kodeAvatar(pilihan)
 
   useEffect(() => {
     if (!configSiap) return
+    let cobaLagi = null
+    const masuk = () => {
+      signInAnonymously(auth).catch(() => {
+        setGalat('sabar coy, lagi nyambung...')
+        cobaLagi = setTimeout(masuk, 3000)
+      })
+    }
     const lepas = onAuthStateChanged(auth, (pengguna) => {
-      if (pengguna) setUid(pengguna.uid)
-      else signInAnonymously(auth).catch(() => setGalat('Gagal masuk, coba muat ulang.'))
+      if (pengguna) {
+        setUid(pengguna.uid)
+        setGalat('')
+      } else {
+        masuk()
+      }
     })
-    return lepas
+    return () => {
+      lepas()
+      if (cobaLagi) clearTimeout(cobaLagi)
+    }
   }, [])
 
   useEffect(() => {
@@ -113,6 +217,39 @@ export default function App() {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
+  useEffect(() => {
+    const gerak = (e) => {
+      const x = (e.clientX / window.innerWidth - 0.5) * 2
+      const y = (e.clientY / window.innerHeight - 0.5) * 2
+      document.documentElement.style.setProperty('--px', x.toFixed(3))
+      document.documentElement.style.setProperty('--py', y.toFixed(3))
+    }
+    window.addEventListener('pointermove', gerak)
+    return () => window.removeEventListener('pointermove', gerak)
+  }, [])
+
+  useEffect(() => {
+    const chat = room?.chat || []
+    if (chat.length <= chatTerakhirRef.current) {
+      chatTerakhirRef.current = chat.length
+      return
+    }
+    const baru = chat.slice(chatTerakhirRef.current)
+    chatTerakhirRef.current = chat.length
+    if (baru.some((c) => c.sistem && c.teks.includes('nebak bener'))) {
+      setLedakan((n) => n + 1)
+    }
+  }, [room?.chat.length])
+
+  useEffect(() => {
+    if (room?.fase === 'podium') {
+      bunyiFanfare()
+      setLedakan((n) => n + 1)
+      const t = setTimeout(() => setLedakan((n) => n + 1), 900)
+      return () => clearTimeout(t)
+    }
+  }, [room?.fase])
+
   function gambarUlang() {
     const kanvas = kanvasRef.current
     if (!kanvas) return
@@ -125,7 +262,7 @@ export default function App() {
       if (!g.titik || g.titik.length < 2) continue
       ctx.strokeStyle = g.warna
       ctx.lineWidth = g.tebal
-      ctx.globalAlpha = g.warna === '#ffffff' ? 1 : 0.92
+      ctx.globalAlpha = g.warna === '#ffffff' ? 1 : 0.94
       ctx.beginPath()
       ctx.moveTo(g.titik[0][0], g.titik[0][1])
       for (const [x, y] of g.titik.slice(1)) ctx.lineTo(x, y)
@@ -178,19 +315,29 @@ export default function App() {
         goresanRef.current = Object.values(isi).sort((a, b) => a.pada - b.pada)
         setVersiGoresan((v) => v + 1)
       }),
-      onValue(
-        jalur('rahasia'),
-        (snap) => {
-          rahasiaRef.current = snap.val()
-          setRahasia(snap.val())
-        },
-        () => {
-          rahasiaRef.current = null
-          setRahasia(null)
-        },
-      ),
     )
   }
+
+  useEffect(() => {
+    if (!room?.kode || !pid) return
+    if (room.hostId !== pid && room.penggambarId !== pid) {
+      rahasiaRef.current = null
+      setRahasia(null)
+      return
+    }
+    const lepas = onValue(
+      jalur('rahasia'),
+      (snap) => {
+        rahasiaRef.current = snap.val()
+        setRahasia(snap.val())
+      },
+      () => {
+        rahasiaRef.current = null
+        setRahasia(null)
+      },
+    )
+    return lepas
+  }, [room?.kode, room?.hostId, room?.penggambarId, pid])
 
   async function masukRoom(kode, sebagaiHost) {
     kodeRef.current = kode
@@ -198,7 +345,7 @@ export default function App() {
     const lama = (await get(sayaRef)).val()
     await set(sayaRef, {
       nama: nama.trim(),
-      avatar,
+      avatar: avatarSaya,
       skor: lama?.skor || 0,
       skorGiliran: lama?.skorGiliran || 0,
       sudahTebak: lama?.sudahTebak || false,
@@ -208,19 +355,23 @@ export default function App() {
     onDisconnect(sayaRef).update({ terhubung: false })
     dengarkanRoom(kode)
     if (!sebagaiHost && !lama) {
-      tambahChat(`${avatar} ${nama.trim()} masuk room.`, true)
+      tambahChat(`woi ${nama.trim()} masuk room nih`, true)
     }
     history.replaceState(null, '', `?room=${kode}`)
     setLayar('room')
   }
 
+  function simpanProfil() {
+    localStorage.setItem('gambaryuk-nama', nama.trim())
+    localStorage.setItem('gambaryuk-avatar', avatarSaya)
+  }
+
   async function buatRoom() {
-    if (!nama.trim()) return setGalat('Isi nama dulu ya.')
-    if (!uid) return setGalat('Sebentar, lagi nyambung…')
+    if (!nama.trim()) return setGalat('woi nama lu isi dulu dong, masa dipanggil "eh lu" doang')
+    if (!uid) return setGalat('sabar coy, lagi nyambung...')
     setSibuk(true)
     setGalat('')
-    localStorage.setItem('coret-nama', nama.trim())
-    localStorage.setItem('coret-avatar', avatar)
+    simpanProfil()
     try {
       for (let coba = 0; coba < 6; coba++) {
         const kode = buatKodeRoom()
@@ -244,36 +395,35 @@ export default function App() {
           dibuatPada: Date.now(),
         })
         await masukRoom(kode, true)
-        tambahChat('Room dibuat. Ajak temanmu pakai kodenya!', true)
+        tambahChat('roomnya jadi nih! lempar kodenya ke grup lu, jangan disimpen sendiri', true)
         setSibuk(false)
         return
       }
-      setGalat('Gagal bikin room, coba lagi sebentar.')
+      setGalat('aduh gagal bikin room, coba lagi bentar dah')
     } catch {
-      setGalat('Gagal bikin room, coba lagi sebentar.')
+      setGalat('aduh gagal bikin room, coba lagi bentar dah')
     }
     setSibuk(false)
   }
 
   async function gabungRoom() {
     const kode = kodeInput.trim().toUpperCase()
-    if (!nama.trim()) return setGalat('Isi nama dulu ya.')
-    if (kode.length < 4) return setGalat('Kode room-nya belum lengkap.')
-    if (!uid) return setGalat('Sebentar, lagi nyambung…')
+    if (!nama.trim()) return setGalat('woi nama lu isi dulu dong, masa dipanggil "eh lu" doang')
+    if (kode.length < 4) return setGalat('woi kodenya kurang lengkap tuh, cek lagi')
+    if (!uid) return setGalat('sabar coy, lagi nyambung...')
     setSibuk(true)
     setGalat('')
-    localStorage.setItem('coret-nama', nama.trim())
-    localStorage.setItem('coret-avatar', avatar)
+    simpanProfil()
     try {
       kodeRef.current = kode
       const ada = (await get(jalur('meta'))).exists()
       if (!ada) {
-        setGalat('Room nggak ketemu. Cek lagi kodenya ya.')
+        setGalat('roomnya ga ketemu coy, salah ketik kah?')
       } else {
         await masukRoom(kode, false)
       }
     } catch {
-      setGalat('Gagal gabung room, coba lagi sebentar.')
+      setGalat('aduh gagal masuk room, coba lagi bentar dah')
     }
     setSibuk(false)
   }
@@ -290,6 +440,7 @@ export default function App() {
     roomRef.current = null
     rahasiaRef.current = null
     goresanRef.current = []
+    chatTerakhirRef.current = 0
     setRoom(null)
     setRahasia(null)
     setLayar('depan')
@@ -301,13 +452,23 @@ export default function App() {
   }
 
   async function mulaiGiliran(indeksUrutan, urutanAwal) {
+    if (giliranJalanRef.current) return
+    giliranJalanRef.current = true
+    try {
+      await jalankanGiliran(indeksUrutan, urutanAwal)
+    } finally {
+      giliranJalanRef.current = false
+    }
+  }
+
+  async function jalankanGiliran(indeksUrutan, urutanAwal) {
     const r = roomRef.current
     const urutan = (urutanAwal || r.urutan || []).filter((id) =>
       r.pemain.some((p) => p.id === id && p.terhubung),
     )
     if (urutan.length < 2) {
       await update(jalur('meta'), { fase: 'lobi', tenggat: null })
-      tambahChat('Pemainnya kurang, balik ke lobi dulu ya.', true)
+      tambahChat('pemainnya kurang coy, balik nongkrong di lobi dulu dah', true)
       return
     }
     const indeks = Math.min(indeksUrutan, urutan.length - 1)
@@ -332,7 +493,7 @@ export default function App() {
       tenggat: Date.now() + 15000,
     })
     const namaPenggambar = r.pemain.find((p) => p.id === penggambarId)?.nama
-    tambahChat(`Giliran ${namaPenggambar} menggambar!`, true)
+    tambahChat(`giliran ${namaPenggambar} yang gambar nih, lu pada siap-siap nebak`, true)
   }
 
   async function akhiriGiliran(alasan) {
@@ -353,7 +514,7 @@ export default function App() {
     if (rondeBaru) {
       if (r.ronde >= r.totalRonde) {
         await update(jalur('meta'), { fase: 'podium', tenggat: null })
-        tambahChat('Permainan selesai!', true)
+        tambahChat('dah kelar! liat tuh siapa yang paling jago nebak', true)
         return
       }
       await update(jalur('meta'), { ronde: r.ronde + 1 })
@@ -367,7 +528,7 @@ export default function App() {
     if (!r || r.fase !== 'gambar') return
     const penebak = pemainTerhubung().filter((p) => p.id !== r.penggambarId)
     if (penebak.length && penebak.every((p) => p.sudahTebak)) {
-      akhiriGiliran('Semua berhasil nebak. Mantap!')
+      akhiriGiliran('semua nebak bener woi, gambarnya jelas banget berarti')
     }
   }
 
@@ -398,13 +559,13 @@ export default function App() {
           (penggambarP.skorGiliran || 0) + POIN_PENGGAMBAR
       }
       await update(ref(db, `rooms/${kodeRef.current}`), ubahan)
-      tambahChat(`${pengirim.nama} nebak bener! +${poin} poin 🎉`, true)
+      tambahChat(`${pengirim.nama} nebak bener coy! +${poin} poin`, true)
       setTimeout(cekSemuaSudahTebak, 400)
       return
     }
     const bocor =
       r.fase === 'gambar' && kata && rapikanTebakan(teks).includes(rapikanTebakan(kata))
-    tambahChat(bocor ? '🤫 (disensor, jangan bocorin jawaban)' : teks, false, pengirim.nama)
+    tambahChat(bocor ? '(disensor coy, jangan bocorin jawaban dong)' : teks, false, pengirim.nama)
   }
 
   useEffect(() => {
@@ -434,11 +595,14 @@ export default function App() {
         }
       }
       if (Date.now() < r.tenggat) return
+      const kunciTransisi = `${r.fase}:${r.tenggat}`
+      if (transisiRef.current === kunciTransisi) return
+      transisiRef.current = kunciTransisi
       if (r.fase === 'pilih-kata' && rahasiaRef.current?.pilihan?.length) {
         const p = rahasiaRef.current.pilihan[0]
         pilihKata(p.kata, p.kategori)
       } else if (r.fase === 'gambar') {
-        akhiriGiliran('Waktunya habis!')
+        akhiriGiliran('waktunya habis coy! yang belum nebak yaudah sabar dah')
       } else if (r.fase === 'akhir-giliran') {
         lanjutSetelahGiliran()
       }
@@ -461,7 +625,7 @@ export default function App() {
         const pemainTerbaru = (await get(jalur('pemain'))).val() || {}
         if (metaTerbaru?.hostId === room.hostId && !pemainTerbaru[room.hostId]?.terhubung) {
           await update(jalur('meta'), { hostId: pid })
-          tambahChat('Host keluar, room pindah ke host baru. Lanjut!', true)
+          tambahChat('hostnya cabut woi, room pindah tangan. gas lanjut aja', true)
         }
       } catch {
         return
@@ -482,7 +646,7 @@ export default function App() {
       penggambar &&
       !penggambar.terhubung
     ) {
-      akhiriGiliran('Penggambarnya keluar, giliran dilewati.')
+      akhiriGiliran('yang gambar cabut coy, gilirannya gw lewatin dah')
     } else {
       cekSemuaSudahTebak()
     }
@@ -593,6 +757,7 @@ export default function App() {
   function kirimTebakan(e) {
     e.preventDefault()
     if (!tebakan.trim()) return
+    bunyiKlik()
     kirim({ jenis: 'tebak', teks: tebakan })
     setTebakan('')
   }
@@ -601,190 +766,385 @@ export default function App() {
     const tautan = `${location.origin}${location.pathname}?room=${room.kode}`
     try {
       await navigator.clipboard.writeText(tautan)
-      tambahChat('Link undangan disalin. Kirim ke temanmu!', true)
+      setTersalin(true)
+      setTimeout(() => setTersalin(false), 2000)
+      bunyiPop(720)
     } catch {
-      tambahChat(`Link undangan: ${tautan}`, true)
+      tambahChat(`nih linknya, kirimin ke temen lu: ${tautan}`, true)
     }
+  }
+
+  function gantiBisu() {
+    const baru = !bisu
+    setBisu(baru)
+    aturBisu(baru)
+    if (!baru) setTimeout(() => bunyiPop(660), 30)
+  }
+
+  function ketikNama(nilai) {
+    setNama(nilai.slice(0, 16))
+    setMalu(true)
+    clearTimeout(maluTimerRef.current)
+    maluTimerRef.current = setTimeout(() => setMalu(false), 900)
+  }
+
+  function acakKarakter() {
+    const acakDari = (daftar) => daftar[Math.floor(Math.random() * daftar.length)].id
+    setPilihan({
+      bentuk: acakDari(BENTUK),
+      warna: acakDari(WARNA_KARAKTER),
+      aksesoris: acakDari(AKSESORI),
+    })
+    setAcakPutar((n) => n + 1)
+    bunyiPop(880)
   }
 
   const sisaDetik = room?.tenggat
     ? Math.max(0, Math.ceil((room.tenggat - sekarang) / 1000))
     : null
-  const kataTampil =
-    room?.fase === 'gambar'
-      ? sayaPenggambar
-        ? rahasia?.kata
-        : room.petunjuk
-      : null
+
+  const tombolBisu = (
+    <button type="button" className="tombol-bisu" onClick={gantiBisu} aria-label={bisu ? 'nyalain suaranya dong' : 'matiin suaranya dah'}>
+      {bisu ? (
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" /><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+      ) : (
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+      )}
+    </button>
+  )
 
   if (layar === 'depan') {
     return (
-      <div className="halaman">
-        <header className="kepala">
-          <div className="logo">CORET!</div>
-          <p className="tagline">Gambar, tebak, ketawa bareng teman.</p>
-        </header>
-        <main className="kartu-depan">
-          <label className="label">Namamu siapa?</label>
-          <input
-            className="isian"
-            value={nama}
-            onChange={(e) => setNama(e.target.value.slice(0, 16))}
-            placeholder="misal: Chano"
-            maxLength={16}
-          />
-          <label className="label">Pilih avatar</label>
-          <div className="pilihan-avatar">
-            {AVATAR.map((a) => (
-              <button
-                key={a}
-                type="button"
-                className={a === avatar ? 'avatar terpilih' : 'avatar'}
-                onClick={() => setAvatar(a)}
-              >
-                {a}
-              </button>
-            ))}
-          </div>
-          <button className="tombol utama" onClick={buatRoom} disabled={sibuk}>
-            {sibuk ? 'Sebentar…' : '✏️ Buat Room'}
-          </button>
-          <div className="pemisah">atau gabung room teman</div>
-          <div className="baris-gabung">
+      <div className="halaman depan">
+        <div className="latar" aria-hidden="true">
+          <div className="matahari" />
+          <div className="awan awan-1" />
+          <div className="awan awan-2" />
+          <div className="awan awan-3" />
+          <div className="lantai-catur" />
+        </div>
+        {tombolBisu}
+        <StikerGeser className="stiker-bintang" nada={760} anak={<IkonBintang />} />
+        <StikerGeser className="stiker-pensil" nada={540} anak={<IkonPensil />} />
+        <StikerGeser
+          className="stiker-ucapan"
+          nada={640}
+          anak={<span>woi jangan ngintip jawaban!</span>}
+        />
+
+        <main className="panggung">
+          <section className="sisi-scene">
+            <Logo />
+            <p className="tagline">
+              satu orang gambar, sisanya nebak.
+              <br />
+              gambar lu jelek? biarin aja, yang penting pede.
+            </p>
+            <div className="tempat-maskot">
+              <Maskot semangat={semangat} malu={malu} />
+              <div className="teman-nongkrong" aria-hidden="true">
+                <Karakter kode="kucing:pink:pita" className="teman teman-1" />
+                <Karakter kode="kodok:mint:polos" senang className="teman teman-2" />
+                <Karakter kode="gurita:ungu:bintang" className="teman teman-3" />
+              </div>
+            </div>
+            <div className="cara-main">
+              <div className="kartu-cara cara-1">
+                <span className="nomor-cara">1</span>
+                <Karakter kode="ayam:kuning:topi" className="mini-cara" />
+                <p>satu orang gambar kata rahasia. nulis huruf? curang itu namanya coy.</p>
+              </div>
+              <div className="kartu-cara cara-2">
+                <span className="nomor-cara">2</span>
+                <Karakter kode="kelinci:biru:kacamata" className="mini-cara" />
+                <p>yang lain nebak di chat. makin cepet lu nebak, makin gede poinnya.</p>
+              </div>
+              <div className="kartu-cara cara-3">
+                <span className="nomor-cara">3</span>
+                <Karakter kode="beruang:peach:daun" senang className="mini-cara" />
+                <p>giliran gambarnya muter terus. skor paling tinggi naik podium, gas.</p>
+              </div>
+            </div>
+            <p className="petunjuk-stiker">psst... stiker bintang sama pensilnya bisa lu geser-geser, pencet juga bunyi tuh</p>
+          </section>
+
+          <section className="mesin-masuk">
+            <div className="selotip selotip-kiri" aria-hidden="true" />
+            <div className="selotip selotip-kanan" aria-hidden="true" />
+            <h1 className="judul-masuk">woi, nama lu siapa</h1>
+
+            <label className="label" htmlFor="isian-nama">nama lu</label>
             <input
-              className="isian kode"
-              value={kodeInput}
-              onChange={(e) => setKodeInput(e.target.value.toUpperCase().slice(0, 5))}
-              placeholder="KODE"
-              maxLength={5}
+              id="isian-nama"
+              className="isian"
+              value={nama}
+              onChange={(e) => ketikNama(e.target.value)}
+              placeholder="tulis nama lu di sini coy"
+              maxLength={16}
             />
-            <button className="tombol kedua" onClick={gabungRoom} disabled={sibuk}>
-              Gabung
+
+            <div className="label baris-label">
+              <span>karakter lu: <strong>{namaBentuk(pilihan.bentuk)}</strong></span>
+              <button type="button" className="tombol-acak" onClick={acakKarakter}>
+                <svg key={acakPutar} className="dadu" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#fff" stroke="#2b2340" strokeWidth="2.4" /><circle cx="8" cy="8" r="2.1" fill="#2b2340" /><circle cx="16" cy="8" r="2.1" fill="#2b2340" /><circle cx="12" cy="12" r="2.1" fill="#e63946" /><circle cx="8" cy="16" r="2.1" fill="#2b2340" /><circle cx="16" cy="16" r="2.1" fill="#2b2340" /></svg> acak aja
+              </button>
+            </div>
+            <div className="panggung-karakter">
+              <Karakter pilihan={pilihan} senang={semangat} className="karakter-besar" />
+              <div className="pilihan-bentuk">
+                {BENTUK.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    aria-label={b.nama}
+                    title={b.nama}
+                    className={pilihan.bentuk === b.id ? 'kotak-bentuk terpilih' : 'kotak-bentuk'}
+                    onClick={() => {
+                      setPilihan({ ...pilihan, bentuk: b.id })
+                      bunyiPop(500)
+                    }}
+                  >
+                    <Karakter pilihan={{ ...pilihan, bentuk: b.id }} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="baris-atur">
+              <div className="pilihan-warna-karakter">
+                {WARNA_KARAKTER.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    aria-label={`warna karakter lu ${w.id}`}
+                    className={pilihan.warna === w.id ? 'bulat-warna terpilih' : 'bulat-warna'}
+                    style={{ background: w.badan }}
+                    onClick={() => {
+                      setPilihan({ ...pilihan, warna: w.id })
+                      bunyiPop(600)
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="pilihan-aksesoris">
+                {AKSESORI.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className={pilihan.aksesoris === a.id ? 'chip terpilih' : 'chip'}
+                    onClick={() => {
+                      setPilihan({ ...pilihan, aksesoris: a.id })
+                      bunyiPop(700)
+                    }}
+                  >
+                    {a.nama}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              className="tombol-3d utama"
+              onClick={buatRoom}
+              disabled={sibuk || !uid}
+              onMouseEnter={() => setSemangat(true)}
+              onMouseLeave={() => setSemangat(false)}
+            >
+              {!uid ? 'sabar coy lagi nyambung...' : sibuk ? 'bentar bentar...' : 'gas buat room'}
             </button>
-          </div>
-          {!configSiap && <p className="galat">Gamenya lagi disiapkan, sebentar lagi bisa main.</p>}
-          {galat && <p className="galat">{galat}</p>}
-          <div className="cara-main">
-            <h2>Cara main</h2>
-            <ol>
-              <li>Satu orang menggambar kata rahasia, tanpa tulisan huruf ya.</li>
-              <li>Yang lain nebak lewat chat. Makin cepat, makin gede poinnya.</li>
-              <li>Giliran menggambar muter sampai ronde selesai. Skor tertinggi jadi juara!</li>
-            </ol>
-          </div>
+
+            <div className="pemisah"><span>udah dikasih kode sama temen lu?</span></div>
+            <div className="baris-gabung">
+              <input
+                className="isian kode"
+                value={kodeInput}
+                onChange={(e) => setKodeInput(e.target.value.toUpperCase().slice(0, 5))}
+                placeholder="KODE LU"
+                maxLength={5}
+                aria-label="kode roomnya"
+              />
+              <button className="tombol-3d kedua" onClick={gabungRoom} disabled={sibuk || !uid}>
+                {!uid ? 'nyambung...' : 'gas masuk'}
+              </button>
+            </div>
+            {!configSiap && <p className="galat">gamenya lagi gw siapin coy, bentar lagi bisa main dah.</p>}
+            {galat && <p className="galat">{galat}</p>}
+          </section>
         </main>
+        <p className="kaki">dibikin buat main bareng temen kos lu, temen kelas lu, atau grup yang isinya itu-itu aja</p>
       </div>
     )
   }
 
-  if (!room) return <div className="halaman tengah">Nyambung ke room…</div>
+  if (!room) {
+    return (
+      <div className="halaman tengah">
+        <div className="latar" aria-hidden="true"><div className="lantai-catur" /></div>
+        <Maskot semangat className="maskot-tunggu" />
+        <p>lagi nyambung ke room coy... jangan lu tutup dulu tabnya.</p>
+      </div>
+    )
+  }
 
   const pemainUrut = urutkanSkor(room.pemain)
+  const jumlahTerhubung = room.pemain.filter((p) => p.terhubung).length
 
   return (
-    <div className="halaman">
-      <header className="kepala ringkas">
-        <div className="logo kecil">CORET!</div>
+    <div className="halaman ruang">
+      <div className="latar" aria-hidden="true">
+        <div className="matahari kecil" />
+        <div className="awan awan-1" />
+        <div className="lantai-catur" />
+      </div>
+      <Ledakan pemicu={ledakan} />
+      <header className="kepala-ruang">
+        <Logo kecil />
         <div className="info-room">
-          Room <strong>{room.kode}</strong>
-          <button className="tombol mini" onClick={salinUndangan}>Salin link</button>
-          <button className="tombol mini merah" onClick={keluarRoom}>Keluar</button>
+          <span className="chip-room">room lu <strong>{room.kode}</strong></span>
+          <button className="tombol-3d mini biru" onClick={salinUndangan}>
+            {tersalin ? 'dah kesalin coy!' : 'salin linknya'}
+          </button>
+          {tombolBisu}
+          <button className="tombol-3d mini merah" onClick={keluarRoom}>cabut</button>
         </div>
       </header>
 
       <main className="arena">
         <section className="papan">
           <div className="bilah-status">
-            {room.fase === 'lobi' && <span>Di lobi, nunggu pemain…</span>}
-            {room.fase === 'pilih-kata' && (
-              <span>
-                {sayaPenggambar
-                  ? 'Pilih kata yang mau kamu gambar!'
-                  : `${penggambar?.nama} lagi milih kata…`}
+            <div className="status-teks">
+              {room.fase === 'lobi' && <span>lagi nongkrong di lobi nih, nunggu yang lain masuk...</span>}
+              {room.fase === 'pilih-kata' && (
+                <span>
+                  {sayaPenggambar
+                    ? 'pilih kata yang paling bisa lu gambar coy!'
+                    : `${penggambar?.nama} lagi mikir mau gambar apa tuh...`}
+                </span>
+              )}
+              {room.fase === 'gambar' && (
+                sayaPenggambar ? (
+                  <span className="kata-gambar">gambar ini coy: <strong>{rahasia?.kata || '…'}</strong></span>
+                ) : (
+                  <span className="petunjuk-huruf">
+                    {(room.petunjuk || '').split('').map((h, i) => (
+                      <span key={i} className={h === ' ' ? 'kotak-huruf spasi' : h === '_' ? 'kotak-huruf' : 'kotak-huruf terbuka'}>
+                        {h === '_' || h === ' ' ? '' : h}
+                      </span>
+                    ))}
+                    {room.kategori && <small className="kategori-kata">{room.kategori}</small>}
+                  </span>
+                )
+              )}
+              {room.fase === 'akhir-giliran' && <span>katanya tadi tuh: <strong>{room.kataAkhir || '—'}</strong></span>}
+              {room.fase === 'podium' && <span>dah kelar! ini dia jagoannya:</span>}
+            </div>
+            {sisaDetik !== null && room.fase !== 'lobi' && room.fase !== 'podium' && (
+              <span className={sisaDetik <= 10 ? 'timer mepet' : 'timer'}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" strokeWidth="2.6" /><path d="M12 9v4l3 2M9 2.5h6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
+                {sisaDetik}
               </span>
-            )}
-            {room.fase === 'gambar' && (
-              <span className="kata-rahasia">
-                {sayaPenggambar ? `Gambar: ${rahasia?.kata || ""}` : kataTampil}
-                {!sayaPenggambar && room.kategori && <small> ({room.kategori})</small>}
-              </span>
-            )}
-            {room.fase === 'akhir-giliran' && <span>Katanya: {room.kataAkhir || '—'}</span>}
-            {room.fase === 'podium' && <span>Permainan selesai!</span>}
-            {sisaDetik !== null && room.fase !== 'lobi' && (
-              <span className={sisaDetik <= 10 ? 'timer mepet' : 'timer'}>⏱ {sisaDetik}</span>
             )}
           </div>
           <div className="info-ronde">
-            Ronde {room.ronde} dari {room.totalRonde}
+            <span className="chip-ronde">ronde {room.ronde} / {room.totalRonde}</span>
             {penggambar && room.fase !== 'lobi' && room.fase !== 'podium' && (
-              <> · yang gambar: {penggambar.avatar} {penggambar.nama}</>
+              <span className="chip-ronde chip-gambar">
+                <Karakter kode={penggambar.avatar} className="mini-chip" />
+                yang gambar: {penggambar.nama} coy
+              </span>
             )}
           </div>
 
           {room.fase === 'lobi' && (
             <div className="panel-lobi">
-              <p className="kode-besar">{room.kode}</p>
-              <p>Kasih kode ini ke temanmu, atau salin link undangannya.</p>
+              <p className="ajakan-lobi">kasih kode ini ke temen lu coy:</p>
+              <div className="kode-ubin" aria-label={`kode room lu ${room.kode}`}>
+                {[...room.kode].map((h, i) => (
+                  <span key={i} style={{ '--miring': `${[-4, 3, -2, 4, -3][i]}deg`, background: ['#ffd6e0', '#fff3bf', '#d3f9d8', '#d0ebff', '#e5dbff'][i] }}>
+                    {h}
+                  </span>
+                ))}
+              </div>
+              <div className="barisan-pemain-lobi">
+                {room.pemain.filter((p) => p.terhubung).map((p) => (
+                  <figure key={p.id} className="pemain-nongkrong">
+                    <Karakter kode={p.avatar} senang={p.id === pid} />
+                    <figcaption>{p.nama}{p.id === room.hostId ? ' · hostnya' : ''}</figcaption>
+                  </figure>
+                ))}
+                {jumlahTerhubung < 2 && (
+                  <figure className="pemain-nongkrong kosong">
+                    <div className="siluet-tanya">?</div>
+                    <figcaption>temen lu di sini</figcaption>
+                  </figure>
+                )}
+              </div>
               {sayaHost ? (
                 <>
                   <div className="pengaturan">
-                    <label>
-                      Ronde
-                      <select
-                        value={room.totalRonde}
-                        onChange={(e) =>
-                          update(jalur('meta'), { totalRonde: Number(e.target.value) })
-                        }
-                      >
+                    <div className="grup-atur">
+                      <span>mau berapa ronde?</span>
+                      <div className="segmen">
                         {[1, 2, 3, 4, 5].map((n) => (
-                          <option key={n} value={n}>{n}</option>
+                          <button
+                            key={n}
+                            type="button"
+                            className={room.totalRonde === n ? 'terpilih' : ''}
+                            onClick={() => {
+                              update(jalur('meta'), { totalRonde: n })
+                              bunyiPop(520 + n * 40)
+                            }}
+                          >
+                            {n}
+                          </button>
                         ))}
-                      </select>
-                    </label>
-                    <label>
-                      Waktu gambar
-                      <select
-                        value={room.waktuGambar}
-                        onChange={(e) =>
-                          update(jalur('meta'), { waktuGambar: Number(e.target.value) })
-                        }
-                      >
+                      </div>
+                    </div>
+                    <div className="grup-atur">
+                      <span>waktu gambarnya</span>
+                      <div className="segmen">
                         {[45, 60, 80, 100, 120].map((n) => (
-                          <option key={n} value={n}>{n} detik</option>
+                          <button
+                            key={n}
+                            type="button"
+                            className={room.waktuGambar === n ? 'terpilih' : ''}
+                            onClick={() => {
+                              update(jalur('meta'), { waktuGambar: n })
+                              bunyiPop(520 + n)
+                            }}
+                          >
+                            {n}s
+                          </button>
                         ))}
-                      </select>
-                    </label>
+                      </div>
+                    </div>
                   </div>
                   <button
-                    className="tombol utama"
-                    disabled={room.pemain.filter((p) => p.terhubung).length < 2}
-                    onClick={() =>
-                      kirim({
-                        jenis: 'mulai',
-                        totalRonde: room.totalRonde,
-                        waktuGambar: room.waktuGambar,
-                      })
-                    }
+                    className="tombol-3d utama tombol-mulai"
+                    disabled={jumlahTerhubung < 2}
+                    onClick={() => {
+                      bunyiPop(880)
+                      kirim({ jenis: 'mulai', totalRonde: room.totalRonde, waktuGambar: room.waktuGambar })
+                    }}
                   >
-                    {room.pemain.filter((p) => p.terhubung).length < 2
-                      ? 'Nunggu minimal 2 pemain…'
-                      : '▶ Mulai main!'}
+                    {jumlahTerhubung < 2 ? 'nunggu minimal 2 pemain coy...' : 'gas mulai main!'}
                   </button>
                 </>
               ) : (
-                <p>Nunggu host mulaiin permainan…</p>
+                <p className="nunggu-host">nunggu {room.pemain.find((p) => p.id === room.hostId)?.nama || 'hostnya'} pencet tombol mulai coy...</p>
               )}
             </div>
           )}
 
           {room.fase === 'pilih-kata' && sayaPenggambar && rahasia?.pilihan && (
             <div className="panel-pilih">
-              {rahasia.pilihan.map((p) => (
+              {rahasia.pilihan.map((p, i) => (
                 <button
                   key={p.kata}
-                  className="kartu-kata"
-                  onClick={() => kirim({ jenis: 'pilih-kata', kata: p.kata, kategori: p.kategori })}
+                  className={`kartu-kata kata-${i + 1}`}
+                  onClick={() => {
+                    bunyiPop(660 + i * 110)
+                    kirim({ jenis: 'pilih-kata', kata: p.kata, kategori: p.kategori })
+                  }}
                 >
                   <strong>{p.kata}</strong>
                   <small>{p.kategori}</small>
@@ -792,52 +1152,79 @@ export default function App() {
               ))}
             </div>
           )}
+          {room.fase === 'pilih-kata' && !sayaPenggambar && (
+            <div className="panel-nunggu-kata">
+              <Karakter kode={penggambar?.avatar} className="karakter-nunggu" />
+              <p>{penggambar?.nama} lagi milih kata coy...<br />siapin tebakan paling ngawur lu dah.</p>
+            </div>
+          )}
 
           {room.fase === 'podium' ? (
             <div className="panel-podium">
               <div className="podium">
-                {pemainUrut.slice(0, 3).map((p, i) => (
-                  <div key={p.id} className={`juara juara-${i + 1}`}>
-                    <div className="medali">{['🥇', '🥈', '🥉'][i]}</div>
-                    <div className="wajah">{p.avatar}</div>
-                    <div>{p.nama}</div>
-                    <strong>{p.skor} poin</strong>
-                  </div>
-                ))}
+                {[pemainUrut[1], pemainUrut[0], pemainUrut[2]].map((p, urut) => {
+                  if (!p) return <div key={urut} className="tempat-podium kosong" />
+                  const peringkat = urut === 1 ? 1 : urut === 0 ? 2 : 3
+                  return (
+                    <div key={p.id} className={`tempat-podium peringkat-${peringkat}`}>
+                      {peringkat === 1 && <IkonMahkota className="mahkota-juara" />}
+                      <Karakter kode={p.avatar} senang={peringkat === 1} className="karakter-podium" />
+                      <div className="nama-juara">{p.nama}</div>
+                      <div className="skor-juara">{p.skor} poin coy</div>
+                      <div className="balok-podium">{peringkat}</div>
+                    </div>
+                  )
+                })}
               </div>
-              {sayaHost && (
-                <button className="tombol utama" onClick={() => kirim({ jenis: 'main-lagi' })}>
-                  Main lagi
+              {pemainUrut.length > 3 && (
+                <ol className="sisa-peringkat">
+                  {pemainUrut.slice(3).map((p, i) => (
+                    <li key={p.id}>
+                      <span>{i + 4}. {p.nama}</span>
+                      <strong>{p.skor} poin coy</strong>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {sayaHost ? (
+                <button className="tombol-3d utama tombol-mulai" onClick={() => kirim({ jenis: 'main-lagi' })}>
+                  main lagi dong, belum puas gw
                 </button>
+              ) : (
+                <p className="nunggu-host">nunggu hostnya ngajak main lagi coy...</p>
               )}
             </div>
-          ) : (
+          ) : room.fase !== 'lobi' && (
             <>
-              <div className="lembar">
-                <canvas
-                  ref={kanvasRef}
-                  width={UKURAN_KANVAS.lebar}
-                  height={UKURAN_KANVAS.tinggi}
-                  className={sayaPenggambar && room.fase === 'gambar' ? 'kanvas aktif' : 'kanvas'}
-                  onPointerDown={mulaiGores}
-                  onPointerMove={lanjutGores}
-                  onPointerUp={selesaiGores}
-                  onPointerCancel={selesaiGores}
-                />
-                {room.fase === 'akhir-giliran' && (
-                  <div className="lapisan-akhir">
-                    <p>Katanya tadi:</p>
-                    <h2>{room.kataAkhir || '—'}</h2>
-                    <ul>
-                      {pemainUrut.map((p) => (
-                        <li key={p.id}>
-                          {p.avatar} {p.nama} — {p.skor} poin
-                          {p.skorGiliran > 0 && <em> (+{p.skorGiliran})</em>}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+              <div className="bingkai-tv">
+                <div className="antena" aria-hidden="true"><span /><span /></div>
+                <div className="lembar">
+                  <canvas
+                    ref={kanvasRef}
+                    width={UKURAN_KANVAS.lebar}
+                    height={UKURAN_KANVAS.tinggi}
+                    className={sayaPenggambar && room.fase === 'gambar' ? 'kanvas aktif' : 'kanvas'}
+                    onPointerDown={mulaiGores}
+                    onPointerMove={lanjutGores}
+                    onPointerUp={selesaiGores}
+                    onPointerCancel={selesaiGores}
+                  />
+                  {room.fase === 'akhir-giliran' && (
+                    <div className="lapisan-akhir">
+                      <p>katanya tadi tuh:</p>
+                      <h2>{room.kataAkhir || '—'}</h2>
+                      <ul>
+                        {pemainUrut.map((p) => (
+                          <li key={p.id}>
+                            <Karakter kode={p.avatar} className="mini-chip" />
+                            {p.nama} — {p.skor} poin coy
+                            {p.skorGiliran > 0 && <em> (+{p.skorGiliran})</em>}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               </div>
               {sayaPenggambar && room.fase === 'gambar' && (
                 <div className="alat-gambar">
@@ -846,12 +1233,13 @@ export default function App() {
                       <button
                         key={w}
                         type="button"
-                        aria-label={`warna ${w}`}
+                        aria-label={`warna buat gambar lu ${w}`}
                         className={!penghapus && warna === w ? 'crayon terpilih' : 'crayon'}
                         style={{ background: w }}
                         onClick={() => {
                           setWarna(w)
-                          setPenghapus(false)
+                          setpenghapus(false)
+                          bunyiPop(480)
                         }}
                       />
                     ))}
@@ -861,28 +1249,29 @@ export default function App() {
                       <button
                         key={t}
                         type="button"
-                        className={tebal === t ? 'tombol mini terpilih' : 'tombol mini'}
+                        aria-label={`tebal garis lu ${t}`}
+                        className={tebal === t ? 'tombol-3d mini terpilih' : 'tombol-3d mini'}
                         onClick={() => setTebal(t)}
                       >
-                        <span className="contoh-tebal" style={{ height: t / 2 }} />
+                        <span className="contoh-tebal" style={{ height: Math.max(3, t / 2) }} />
                       </button>
                     ))}
                     <button
                       type="button"
-                      className={penghapus ? 'tombol mini terpilih' : 'tombol mini'}
-                      onClick={() => setPenghapus(!penghapus)}
+                      className={penghapus ? 'tombol-3d mini terpilih' : 'tombol-3d mini'}
+                      onClick={() => setpenghapus(!penghapus)}
                     >
-                      Penghapus
+                      penghapus
                     </button>
-                    <button type="button" className="tombol mini" onClick={urungkan}>
-                      Urungkan
+                    <button type="button" className="tombol-3d mini" onClick={urungkan}>
+                      urungkan dah
                     </button>
                     <button
                       type="button"
-                      className="tombol mini merah"
+                      className="tombol-3d mini merah"
                       onClick={() => kirim({ jenis: 'bersihkan' })}
                     >
-                      Bersihkan
+                      bersihin aja
                     </button>
                   </div>
                 </div>
@@ -893,28 +1282,29 @@ export default function App() {
 
         <aside className="samping">
           <div className="daftar-pemain">
-            <h3>Pemain</h3>
+            <h3>yang main nih</h3>
             {pemainUrut.map((p) => (
               <div
                 key={p.id}
-                className={`baris-pemain ${p.id === room.penggambarId ? 'menggambar' : ''} ${!p.terhubung ? 'putus' : ''}`}
+                className={`baris-pemain ${p.id === room.penggambarId && room.fase !== 'lobi' ? 'menggambar' : ''} ${!p.terhubung ? 'putus' : ''}`}
               >
-                <span className="wajah-kecil">{p.avatar}</span>
+                <Karakter kode={p.avatar} senang={p.sudahTebak && room.fase === 'gambar'} className="wajah-kecil" />
                 <span className="nama-pemain">
                   {p.nama}
-                  {p.id === pid && ' (kamu)'}
-                  {p.id === room.hostId && ' 👑'}
-                  {p.sudahTebak && room.fase === 'gambar' && ' ✅'}
-                  {!p.terhubung && ' (keluar)'}
+                  {p.id === pid && ' (lu)'}
+                  {p.id === room.hostId && <span className="lencana host">HOST</span>}
+                  {p.sudahTebak && room.fase === 'gambar' && <span className="lencana benar">BENER!</span>}
+                  {!p.terhubung && ' (cabut)'}
                 </span>
-                <strong>{p.skor}</strong>
+                <strong className="skor-pemain">{p.skor}</strong>
               </div>
             ))}
           </div>
           <div className="kotak-chat">
+            <h3>tebakan &amp; obrolan lu pada</h3>
             <div className="isi-chat" ref={chatRef}>
               {room.chat.map((c, i) => (
-                <p key={i} className={c.sistem ? 'chat sistem' : 'chat'}>
+                <p key={`${c.pada}-${i}`} className={c.sistem ? 'chat sistem' : 'chat'}>
                   {c.dari && <strong>{c.dari}: </strong>}
                   {c.teks}
                 </p>
@@ -926,15 +1316,15 @@ export default function App() {
                 value={tebakan}
                 onChange={(e) => setTebakan(e.target.value.slice(0, 80))}
                 placeholder={
-                  sayaPenggambar
-                    ? 'Kamu yang gambar, jangan bocorin ya'
-                    : saya?.sudahTebak
-                      ? 'Udah bener! Ngobrol aja di sini'
-                      : 'Tebak di sini…'
+                  sayaPenggambar && room.fase === 'gambar'
+                    ? 'lu yang gambar coy, jangan bocorin dah'
+                    : saya?.sudahTebak && room.fase === 'gambar'
+                      ? 'dah bener lu! ngobrol santai aja dah'
+                      : 'tebak di sini coy...'
                 }
                 maxLength={80}
               />
-              <button className="tombol kedua" type="submit">Kirim</button>
+              <button className="tombol-3d kedua tombol-kirim" type="submit">kirim</button>
             </form>
           </div>
           {galat && <p className="galat">{galat}</p>}

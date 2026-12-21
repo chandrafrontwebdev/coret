@@ -7,9 +7,9 @@ const pakaiEmulator = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
 const firebaseConfig = pakaiEmulator
   ? {
       apiKey: 'emulator',
-      authDomain: 'demo-coret.firebaseapp.com',
-      databaseURL: 'http://127.0.0.1:9000?ns=demo-coret-default-rtdb',
-      projectId: 'demo-coret',
+      authDomain: 'demo-gambaryuk.firebaseapp.com',
+      databaseURL: 'http://127.0.0.1:9000?ns=demo-gambaryuk-default-rtdb',
+      projectId: 'demo-gambaryuk',
     }
   : {
       apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
